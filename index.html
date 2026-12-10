@@ -786,11 +786,11 @@
   <!-- 3C. OVERLAY VIDEO FULL PAGE (INTRO, BOSS DEVIL TRASH, ENDING)         -->
   <!-- ===================================================================== -->
   <div id="videoOverlay" class="hidden fixed inset-0 z-[60] bg-black flex items-center justify-center">
-    <video id="storyVideoPlayer" class="w-full h-full object-contain" playsinline controls></video>
+    <video id="storyVideoPlayer" class="w-full h-full object-contain" playsinline></video>
     <button
       id="videoSkipBtn"
       type="button"
-      class="arcade-btn fixed top-4 right-4 z-10 px-4 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold border border-white/25 cursor-pointer"
+      class="hidden arcade-btn fixed top-4 right-4 z-10 px-4 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 text-white text-xs sm:text-sm font-extrabold border border-white/25 cursor-pointer"
     >
       Lewati / Lanjut ▶
     </button>
@@ -1968,6 +1968,7 @@
 
       function closeStoryVideo() {
         storyVideoPlayer.pause();
+        storyVideoPlayer.muted = false;
         storyVideoPlayer.removeAttribute('src');
         storyVideoPlayer.load();
         videoOverlay.classList.add('hidden');
@@ -1980,12 +1981,19 @@
         videoOnComplete = onComplete || null;
         storyVideoPlayer.src = src;
         videoOverlay.classList.remove('hidden');
-        storyVideoPlayer.play().catch(() => {});
+        storyVideoPlayer.play().catch(() => {
+          // Jika browser memblokir autoplay bersuara, putar dalam mode mute
+          storyVideoPlayer.muted = true;
+          storyVideoPlayer.play().catch(() => {});
+        });
       }
 
       storyVideoPlayer.addEventListener('ended', closeStoryVideo);
       storyVideoPlayer.addEventListener('error', closeStoryVideo);
       videoSkipBtn.addEventListener('click', closeStoryVideo);
+
+      // Putar video credit/opening saat halaman pertama kali dibuka
+      playStoryVideo('video/opening-page.mp4');
 
       function openInteractionModal(entity) {
         state.activeEntity = entity;
@@ -2036,7 +2044,8 @@
         });
 
         if (entity.id === 's4_devil') {
-          playStoryVideo('video-boss.mp4', startOpenVn);
+          playStageMusic(3);
+          playStoryVideo('video/bertemu-trash-devil.mp4', startOpenVn);
         } else {
           startOpenVn();
         }
@@ -2435,11 +2444,9 @@
         if (state.stageIndex < STAGES.length - 1) {
           const nextIdx = state.stageIndex + 1;
           if (nextIdx === 3) {
-            const castleCutscene = document.getElementById('castle-cutscene-modal');
-            if (castleCutscene) {
-              castleCutscene.classList.remove('hidden');
-              return;
-            }
+            playStageMusic(2);
+            playStoryVideo('video/masuk-kastil.mp4', () => loadStage(3));
+            return;
           }
           loadStage(nextIdx);
         } else {
@@ -2609,7 +2616,7 @@
         setTimeout(() => {
           loginScreen.classList.add('hidden');
           loginScreen.classList.remove('opacity-0');
-          playStoryVideo('video-intro.mp4', startStoryIntro);
+          startStoryIntro();
         }, 450);
       });
 
